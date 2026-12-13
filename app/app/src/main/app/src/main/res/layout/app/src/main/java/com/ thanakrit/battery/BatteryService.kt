@@ -22,8 +22,8 @@ import kotlin.math.abs
 class BatteryService : Service() {
 
     private val handler = Handler(Looper.getMainLooper())
-    private lateinit var batteryManager: BatteryManager
-    private lateinit var prefs: SharedPreferences
+    private var batteryManager: BatteryManager? = null
+    private var prefs: SharedPreferences? = null
 
     private var lastUpdateTime = 0L
     private var accumulatedMah = 0.0
@@ -33,7 +33,7 @@ class BatteryService : Service() {
         override fun run() {
             try {
                 measureBattery()
-            } catch (_: Exception) {
+            } catch (_: Throwable) {
             }
             handler.postDelayed(this, 2000)
         }
@@ -41,22 +41,26 @@ class BatteryService : Service() {
 
     override fun onCreate() {
         super.onCreate()
-        batteryManager = getSystemService(Context.BATTERY_SERVICE) as BatteryManager
-        prefs = getSharedPreferences("BatteryPrefs", Context.MODE_PRIVATE)
-        createNotificationChannel()
-
-        val notification = buildNotification("กำลังเริ่มระบบตรวจวัดแบตเตอรี่...")
         try {
+            batteryManager = getSystemService(Context.BATTERY_SERVICE) as? BatteryManager
+            prefs = getSharedPreferences("BatteryPrefs", Context.MODE_PRIVATE)
+            createNotificationChannel()
+
+            val notification = buildNotification("กำลังเริ่มระบบตรวจวัดแบตเตอรี่...")
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 startForeground(1, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
             } else {
                 startForeground(1, notification)
             }
-        } catch (_: Exception) {
-        }
 
-        lastUpdateTime = SystemClock.elapsedRealtime()
-        handler.post(updateRunnable)
+            lastUpdateTime = SystemClock.elapsedRealtime()
+            handler.post(updateRunnable)
+        } catch (_: Throwable) {
+            try {
+                stopSelf()
+            } catch (_: Throwable) {
+            }
+        }
     }
 
     private fun measureBattery() {
@@ -75,20 +79,21 @@ class BatteryService : Service() {
         val status = intent.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
         val isCharging = status == BatteryManager.BATTERY_STATUS_CHARGING || status == BatteryManager.BATTERY_STATUS_FULL
 
-        val rawCurrent = batteryManager.getIntProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW)
+        val rawCurrent = batteryManager?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW) ?: 0
         val currentMa = if (abs(rawCurrent) > 10000) rawCurrent / 1000 else rawCurrent
 
-        val chargeCounterUah = batteryManager.getIntProperty(BatteryManager.BATTERY_PROPERTY_CHARGE_COUNTER)
+        val chargeCounterUah = batteryManager?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CHARGE_COUNTER) ?: 0
         val chargeCounterMah = if (chargeCounterUah > 0) chargeCounterUah / 1000.0 else 0.0
 
-        val designCap = prefs.getFloat("design_capacity", 5000f).toDouble()
-        var estimatedFullCap = prefs.getFloat("estimated_capacity", 0f).toDouble()
+        val currentPrefs = prefs ?: return
+        val designCap = currentPrefs.getFloat("design_capacity", 5000f).toDouble()
+        var estimatedFullCap = currentPrefs.getFloat("estimated_capacity", 0f).toDouble()
 
         if (chargeCounterMah > 0 && pct > 10) {
             val hardwareEst = (chargeCounterMah / pct) * 100.0
             if (hardwareEst in (designCap * 0.4)..(designCap * 1.15)) {
                 estimatedFullCap = if (estimatedFullCap == 0.0) hardwareEst else (estimatedFullCap * 0.9) + (hardwareEst * 0.1)
-                prefs.edit().putFloat("estimated_capacity", estimatedFullCap.toFloat()).apply()
+                currentPrefs.edit().putFloat("estimated_capacity", estimatedFullCap.toFloat()).apply()
             }
         }
 
@@ -104,7 +109,7 @@ class BatteryService : Service() {
                 val coulombEst = (accumulatedMah / gainedPct) * 100.0
                 if (coulombEst in (designCap * 0.4)..(designCap * 1.15)) {
                     estimatedFullCap = if (estimatedFullCap == 0.0) coulombEst else (estimatedFullCap * 0.7) + (coulombEst * 0.3)
-                    prefs.edit().putFloat("estimated_capacity", estimatedFullCap.toFloat()).apply()
+                    currentPrefs.edit().putFloat("estimated_capacity", estimatedFullCap.toFloat()).apply()
                 }
             }
         } else {
@@ -135,7 +140,9 @@ class BatteryService : Service() {
 
     private fun buildNotification(content: String): Notification {
         val pendingIntent = PendingIntent.getActivity(
-            this, 0, Intent(this, MainActivity::class.java),
+            this,
+            0,
+            Intent(this, MainActivity::class.java),
             PendingIntent.FLAG_IMMUTABLE
         )
         return NotificationCompat.Builder(this, "BATTERY_MONITOR_CHANNEL")
@@ -165,7 +172,10 @@ class BatteryService : Service() {
     }
 
     override fun onDestroy() {
-        handler.removeCallbacks(updateRunnable)
+        try {
+            handler.removeCallbacks(updateRunnable)
+        } catch (_: Throwable) {
+        }
         super.onDestroy()
     }
 
