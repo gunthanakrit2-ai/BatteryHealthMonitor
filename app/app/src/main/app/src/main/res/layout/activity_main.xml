@@ -17,9 +17,8 @@
             android:textColor="#FFFFFF"
             android:textSize="22sp"
             android:textStyle="bold"
-            android:layout_marginBottom="16dp"/>
+            android:layout_marginBottom="16dp" />
 
-        <!-- การ์ดแสดงค่าหลัก -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -36,7 +35,7 @@
                 android:textColor="#4CAF50"
                 android:textSize="20sp"
                 android:textStyle="bold"
-                android:layout_marginBottom="8dp"/>
+                android:layout_marginBottom="8dp" />
 
             <TextView
                 android:id="@+id/tvEstimatedCap"
@@ -45,7 +44,7 @@
                 android:text="ความจุจริงที่ประเมินได้: - mAh"
                 android:textColor="#BBBBBB"
                 android:textSize="15sp"
-                android:layout_marginBottom="12dp"/>
+                android:layout_marginBottom="12dp" />
 
             <TextView
                 android:id="@+id/tvCurrent"
@@ -54,7 +53,7 @@
                 android:text="กระแสไฟ (Current): - mA"
                 android:textColor="#03A9F4"
                 android:textSize="18sp"
-                android:layout_marginBottom="6dp"/>
+                android:layout_marginBottom="6dp" />
 
             <TextView
                 android:id="@+id/tvVoltage"
@@ -63,7 +62,7 @@
                 android:text="แรงดันไฟ (Voltage): - V"
                 android:textColor="#FFC107"
                 android:textSize="18sp"
-                android:layout_marginBottom="6dp"/>
+                android:layout_marginBottom="6dp" />
 
             <TextView
                 android:id="@+id/tvTemp"
@@ -72,7 +71,7 @@
                 android:text="อุณหภูมิ (Temp): - °C"
                 android:textColor="#FF5722"
                 android:textSize="18sp"
-                android:layout_marginBottom="6dp"/>
+                android:layout_marginBottom="6dp" />
 
             <TextView
                 android:id="@+id/tvChargeCounter"
@@ -80,17 +79,16 @@
                 android:layout_height="wrap_content"
                 android:text="ประจุคงเหลือในเซลล์: - mAh"
                 android:textColor="#E0E0E0"
-                android:textSize="16sp"/>
+                android:textSize="16sp" />
         </LinearLayout>
 
-        <!-- ส่วนตั้งค่าความจุตามสเปก -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="ตั้งค่าความจุแบตเตอรี่ตามสเปก (mAh)"
             android:textColor="#FFFFFF"
             android:textSize="16sp"
-            android:layout_marginBottom="8dp"/>
+            android:layout_marginBottom="8dp" />
 
         <EditText
             android:id="@+id/etDesignCapacity"
@@ -102,7 +100,7 @@
             android:textColorHint="#777777"
             android:background="#2C2C2C"
             android:padding="12dp"
-            android:layout_marginBottom="12dp"/>
+            android:layout_marginBottom="12dp" />
 
         <Button
             android:id="@+id/btnSaveCap"
@@ -111,7 +109,7 @@
             android:text="บันทึกความจุสเปก &amp; รีเซ็ตการคำนวณ"
             android:backgroundTint="#2196F3"
             android:textColor="#FFFFFF"
-            android:layout_marginBottom="12dp"/>
+            android:layout_marginBottom="12dp" />
 
         <Button
             android:id="@+id/btnBatteryOpt"
@@ -119,7 +117,7 @@
             android:layout_height="wrap_content"
             android:text="ปลดล็อกให้ทำงานเบื้องหลังตลอดเวลา"
             android:backgroundTint="#424242"
-            android:textColor="#FFFFFF"/>
+            android:textColor="#FFFFFF" />
 
     </LinearLayout>
 </ScrollView>
