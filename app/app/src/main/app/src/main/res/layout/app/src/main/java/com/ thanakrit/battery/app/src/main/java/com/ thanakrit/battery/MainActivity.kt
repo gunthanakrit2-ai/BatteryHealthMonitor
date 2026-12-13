@@ -114,7 +114,7 @@ class MainActivity : AppCompatActivity() {
 
             checkPermissionsAndStartService()
         } catch (e: Throwable) {
-            Toast.makeText(this, "เกิดข้อผิดพลาด: ${e.javaClass.simpleName}", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "Error: ${e.javaClass.simpleName}: ${e.message}", Toast.LENGTH_LONG).show()
         }
     }
 
