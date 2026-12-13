@@ -9,7 +9,7 @@
     <application
         android:allowBackup="true"
         android:label="Battery Health 17"
-        android:theme="@style/Theme.AppCompat.DayNight.NoActionBar">
+        android:theme="@style/Theme.AppCompat.Light.NoActionBar">
 
         <activity
             android:name=".MainActivity"
