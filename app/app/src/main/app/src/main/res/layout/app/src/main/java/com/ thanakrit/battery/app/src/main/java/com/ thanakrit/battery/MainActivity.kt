@@ -30,6 +30,7 @@ class MainActivity : AppCompatActivity() {
     private var etDesignCapacity: EditText? = null
     private var prefs: SharedPreferences? = null
     private var isReceiverRegistered = false
+    private var serviceStarted = false
 
     private val dataReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -112,14 +113,6 @@ class MainActivity : AppCompatActivity() {
                 }
             }
 
-            checkPermissionsAndStartService()
-        } catch (e: Throwable) {
-            Toast.makeText(this, "Error: ${e.javaClass.simpleName}: ${e.message}", Toast.LENGTH_LONG).show()
-        }
-    }
-
-    private fun checkPermissionsAndStartService() {
-        try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 val granted = ContextCompat.checkSelfPermission(
                     this,
@@ -131,34 +124,10 @@ class MainActivity : AppCompatActivity() {
                         arrayOf(Manifest.permission.POST_NOTIFICATIONS),
                         101
                     )
-                    return
                 }
             }
-            startBatteryServiceSafely()
-        } catch (_: Throwable) {
-        }
-    }
-
-    override fun onRequestPermissionsResult(
-        requestCode: Int,
-        permissions: Array<out String>,
-        grantResults: IntArray
-    ) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == 101) {
-            startBatteryServiceSafely()
-        }
-    }
-
-    private fun startBatteryServiceSafely() {
-        try {
-            val serviceIntent = Intent(this, BatteryService::class.java)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                ContextCompat.startForegroundService(this, serviceIntent)
-            } else {
-                startService(serviceIntent)
-            }
-        } catch (_: Throwable) {
+        } catch (e: Throwable) {
+            Toast.makeText(this, "onCreate Error: ${e.javaClass.simpleName}", Toast.LENGTH_LONG).show()
         }
     }
 
@@ -174,7 +143,24 @@ class MainActivity : AppCompatActivity() {
                 )
                 isReceiverRegistered = true
             }
+            if (!serviceStarted) {
+                startBatteryServiceSafely()
+            }
         } catch (_: Throwable) {
+        }
+    }
+
+    private fun startBatteryServiceSafely() {
+        try {
+            val serviceIntent = Intent(this, BatteryService::class.java)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                ContextCompat.startForegroundService(this, serviceIntent)
+            } else {
+                startService(serviceIntent)
+            }
+            serviceStarted = true
+        } catch (e: Throwable) {
+            Toast.makeText(this, "Service Error: ${e.javaClass.simpleName}", Toast.LENGTH_LONG).show()
         }
     }
 
