@@ -1,12 +1,20 @@
 package com.thanakrit.battery
 
 import android.Manifest
-import android.content.*
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.net.Uri
-import android.os.*
+import android.os.Build
+import android.os.Bundle
 import android.provider.Settings
-import android.widget.*
+import android.widget.Button
+import android.widget.EditText
+import android.widget.TextView
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
@@ -20,6 +28,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var tvTemp: TextView
     private lateinit var tvChargeCounter: TextView
     private lateinit var etDesignCapacity: EditText
+    private lateinit var prefs: SharedPreferences
+    private var isReceiverRegistered = false
 
     private val dataReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -64,7 +74,7 @@ class MainActivity : AppCompatActivity() {
         tvChargeCounter = findViewById(R.id.tvChargeCounter)
         etDesignCapacity = findViewById(R.id.etDesignCapacity)
 
-        val prefs = getSharedPreferences("BatteryPrefs", Context.MODE_PRIVATE)
+        prefs = getSharedPreferences("BatteryPrefs", Context.MODE_PRIVATE)
         val savedCap = prefs.getFloat("design_capacity", 5000f).toInt()
         etDesignCapacity.setText(savedCap.toString())
 
@@ -73,7 +83,7 @@ class MainActivity : AppCompatActivity() {
             if (input != null && input > 500f) {
                 prefs.edit()
                     .putFloat("design_capacity", input)
-                    .putFloat("estimated_capacity", 0f) // รีเซ็ตค่าประเมินใหม่ตามสเปกที่ตั้ง
+                    .putFloat("estimated_capacity", 0f)
                     .apply()
                 Toast.makeText(this, "บันทึกความจุสเปก ${input.toInt()} mAh เรียบร้อย", Toast.LENGTH_SHORT).show()
             } else {
@@ -82,10 +92,14 @@ class MainActivity : AppCompatActivity() {
         }
 
         findViewById<Button>(R.id.btnBatteryOpt).setOnClickListener {
-            val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
-                data = Uri.parse("package:$packageName")
+            try {
+                val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
+                    data = Uri.parse("package:$packageName")
+                }
+                startActivity(intent)
+            } catch (_: Exception) {
+                startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
             }
-            startActivity(intent)
         }
 
         checkPermissionsAndStartService()
@@ -98,21 +112,37 @@ class MainActivity : AppCompatActivity() {
             }
         }
         val serviceIntent = Intent(this, BatteryService::class.java)
-        startForegroundService(serviceIntent)
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                ContextCompat.startForegroundService(this, serviceIntent)
+            } else {
+                startService(serviceIntent)
+            }
+        } catch (_: Exception) {
+        }
     }
 
     override fun onResume() {
         super.onResume()
-        ContextCompat.registerReceiver(
-            this,
-            dataReceiver,
-            IntentFilter("BATTERY_DATA_UPDATE"),
-            ContextCompat.RECEIVER_NOT_EXPORTED
-        )
+        if (!isReceiverRegistered) {
+            ContextCompat.registerReceiver(
+                this,
+                dataReceiver,
+                IntentFilter("BATTERY_DATA_UPDATE"),
+                ContextCompat.RECEIVER_NOT_EXPORTED
+            )
+            isReceiverRegistered = true
+        }
     }
 
     override fun onPause() {
         super.onPause()
-        unregisterReceiver(dataReceiver)
+        if (isReceiverRegistered) {
+            try {
+                unregisterReceiver(dataReceiver)
+            } catch (_: Exception) {
+            }
+            isReceiverRegistered = false
+        }
     }
 }
